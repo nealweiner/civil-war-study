@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progressive Era Study App</title>
+<style>
+  :root{
+    --navy:#1f5f6b; --navy2:#2c7a87; --gold:#d69e2e;
+    --green:#2f855a; --red:#c53030; --paper:#ffffff; --ink:#1a202c;
+    --soft:#e8f4f5; --line:#e2e8f0;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(160deg,#f5fafa,#e3f0f1);color:var(--ink);line-height:1.5}
+  .topbar{position:sticky;top:0;z-index:50}
+  header{background:var(--navy);color:#fff;padding:16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  header h1{margin:0;font-size:19px;letter-spacing:.3px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  .stats{display:flex;justify-content:center;gap:10px;background:#174a53;padding:8px 10px;border-top:1px solid #2f7682}
+  .stats .pill{background:rgba(255,255,255,.1);color:#fff;border-radius:99px;padding:5px 13px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+  .stats .pill.gold{background:rgba(214,158,46,.25);color:#ffe08a}
+
+  /* campaign map */
+  .card.campaign{background:#1f5f6b;background:linear-gradient(135deg,#1f5f6b,#2c7a87);color:#fff;border:none}
+  .campaign h3{margin:0 0 4px;color:#fff;font-size:17px}
+  .campaign .sub{font-size:13px;opacity:.85;margin:0 0 12px}
+  .vbar{position:relative;height:16px;background:#9aa7b5;border-radius:99px;overflow:visible;margin:18px 0 8px}
+  .vfill{height:100%;background:linear-gradient(90deg,#d69e2e,#f6c34a);border-radius:99px;transition:width .6s}
+  .vflag{position:absolute;top:-13px;transform:translateX(-50%);font-size:22px;transition:left .6s;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+  .vlabel{text-align:center;font-weight:700;font-size:15px;margin-bottom:12px}
+  .terrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
+  .terr{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:7px 5px;text-align:center;font-size:11px;opacity:.65;transition:.3s}
+  .terr.won{background:rgba(214,158,46,.3);border-color:#f6c34a;opacity:1;font-weight:700}
+  .terr .tflag{font-size:18px;display:block;margin-bottom:2px}
+  .victory{margin-top:14px;background:var(--gold);color:#1a202c;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:16px}
+  .resetlink{display:block;text-align:center;color:#a0aec0;font-size:12px;margin-top:14px;cursor:pointer;text-decoration:underline}
+
+  /* gold toast */
+  #toasts{position:fixed;left:0;right:0;bottom:24px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:100}
+  .toast{background:var(--navy);color:#ffe08a;font-weight:800;padding:10px 18px;border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:15px;animation:toastpop .4s ease,toastfade .4s ease 1.6s forwards}
+  .toast.terr{background:var(--gold);color:#1a202c}
+  @keyframes toastpop{from{opacity:0;transform:translateY(18px) scale(.9)}to{opacity:1;transform:none}}
+  @keyframes toastfade{to{opacity:0;transform:translateY(-10px)}}
+
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  .bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--gold),#f6c34a);transition:width .4s}
+  .barlabel{font-size:12px;color:#4a5568;text-align:center;margin-bottom:6px}
+
+  .btn{display:inline-block;border:none;cursor:pointer;font-size:16px;font-weight:600;border-radius:12px;padding:13px 18px;transition:transform .08s,box-shadow .2s}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--navy2);color:#fff;box-shadow:0 3px 8px rgba(44,122,135,.3)}
+  .btn.gold{background:var(--gold);color:#1a202c;box-shadow:0 3px 8px rgba(214,158,46,.35)}
+  .btn.ghost{background:#fff;color:var(--navy2);border:2px solid var(--navy2)}
+  .btn.block{display:block;width:100%;margin-top:10px;text-align:center}
+
+  .card{background:var(--paper);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 12px rgba(0,0,0,.06);border:1px solid var(--line)}
+  .secttitle{margin:18px 0 6px;color:var(--navy)}
+
+  /* day cards */
+  .daycard{cursor:pointer;display:flex;align-items:center;gap:14px}
+  .daycard .dnum{flex-shrink:0;width:46px;height:46px;border-radius:12px;background:var(--navy2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;text-align:center;line-height:1.1}
+  .daycard .dbody{flex:1}
+  .daycard .dbody h3{margin:0;font-size:16px}
+  .daycard .dbody .dmeta{font-size:12px;color:#718096}
+  .daycard .dbody .bar{margin:8px 0 0}
+  .daycard .chev{color:#cbd5e0;font-size:22px}
+  .ultimate{background:#fff7e6;border:2px solid var(--gold)}
+  .ultimate h3{color:#9c6f0e}
+
+  .topiccard{display:flex;align-items:center;gap:14px;cursor:pointer}
+  .topiccard .emoji{font-size:28px;flex-shrink:0}
+  .topiccard .t{flex:1}
+  .topiccard .t h3{margin:0;font-size:15px}
+  .topiccard .t span{font-size:12px;color:#718096}
+  .check{font-size:20px;color:var(--green)}
+  .check.todo{color:#cbd5e0}
+
+  .summary{font-size:16px}
+  .summary h2{color:var(--navy);margin-top:0;font-size:20px}
+  .summary ul{padding-left:20px}
+  .summary li{margin:6px 0}
+  .tag{display:inline-block;background:var(--soft);color:var(--navy2);font-size:11px;font-weight:700;
+    padding:3px 9px;border-radius:99px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+
+  .flash{background:#fffdf5;border:1px solid #f0e3b8;border-radius:14px;padding:14px;margin:12px 0}
+  .flash .q{font-weight:600}
+  .flash .qlabel{color:var(--gold);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .ans{margin-top:10px;background:#e9f6ee;border:1px solid #b7e0c6;color:#22543d;border-radius:10px;padding:10px;display:none;font-weight:600}
+  .ans.show{display:block;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .flashin{display:block;width:100%;margin-top:10px;padding:11px 13px;font-size:15px;border:2px solid var(--line);
+    border-radius:10px;outline:none;font-family:inherit}
+  .flashin:focus{border-color:var(--navy2)}
+  .flashin[readonly]{background:#f7fafc;color:#4a5568}
+  .reveal{margin-top:10px;background:#fff;border:2px solid var(--gold);color:#9c6f0e;font-weight:700;
+    border-radius:10px;padding:9px 14px;cursor:pointer;font-size:14px}
+
+  .navrow{display:flex;gap:10px;margin-top:18px}
+  .navrow .btn{flex:1}
+
+  .qcount{font-size:13px;color:#718096;text-align:center;margin-bottom:6px}
+  .qtext{font-size:18px;font-weight:700;color:var(--navy);margin-bottom:14px}
+  .opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;
+    padding:13px 15px;margin:9px 0;font-size:15px;cursor:pointer;transition:.15s}
+  .opt:hover{border-color:var(--navy2)}
+  .opt.correct{background:#e9f6ee;border-color:var(--green);color:#22543d;font-weight:700}
+  .opt.wrong{background:#fdecec;border-color:var(--red);color:#742a2a}
+  .opt.disabled{cursor:default}
+  .explain{margin-top:12px;background:var(--soft);border-radius:12px;padding:12px;font-size:14px;display:none}
+  .explain.show{display:block}
+  .explain b{color:var(--navy)}
+
+  .scorebox{text-align:center;padding:10px}
+  .scorebox .big{font-size:54px;font-weight:800;color:var(--navy)}
+  .scorebox .msg{font-size:18px;margin:6px 0 16px;font-weight:600}
+  .review h4{margin:18px 0 6px;color:var(--navy)}
+  .ritem{font-size:14px;padding:10px;border-radius:10px;margin:6px 0;border:1px solid var(--line)}
+  .ritem.ok{background:#f0faf4}
+  .ritem.no{background:#fdf2f2}
+  .ritem .icon{font-weight:800;margin-right:6px}
+  footer{text-align:center;font-size:12px;color:#a0aec0;padding:20px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <header>
+    <h1>🔍 Industrialization &amp; the Progressive Era</h1>
+    <p>Big business, workers, cities &amp; reform — study &amp; practice test</p>
+  </header>
+  <div id="stats" class="stats"></div>
+</div>
+
+<div class="wrap" id="app"></div>
+<footer>Progressive Era study app • Read · Check · Practice Test</footer>
+<div id="toasts"></div>
+
+<script>
+/* ===================== CONTENT ===================== */
+const DAYS = [
+ { n:1, title:"Industrialization & Big Business", topics:[
+   { emoji:"⚙️", title:"Industrialization & Laissez-faire", summary:`<span class="tag">Part 1 · late 1800s</span>
+     <h2>America Becomes an Industrial Giant</h2>
+     <p><b>Industrialization</b> is the shift from farms and handmade goods to <b>factories and machines</b> producing goods in huge amounts. After the Civil War, steel, oil, railroads, and electricity turned the U.S. into the world's biggest industrial power.</p>
+     <ul>
+       <li><b>Laissez-faire capitalism</b> — French for "let it be." The idea that the <b>government should stay out of business</b> and let the free market run itself: no regulations, no minimum wage, no safety rules.</li>
+       <li>Business owners loved laissez-faire because it let them grow as big as they wanted. Workers and small competitors often suffered.</li>
+     </ul>` ,
+     flash:[{q:"What is industrialization?",a:"The shift from farms and handmade goods to factories and machines making goods in huge amounts."},{q:"What is laissez-faire capitalism?",a:"The idea that government should stay out of business and let the free market run itself."}] },
+   { emoji:"🧩", title:"Monopolies, Trusts & Integration", summary:`<span class="tag">Part 1</span>
+     <h2>How Big Business Got So Big</h2>
+     <ul>
+       <li><b>Monopoly</b> — when <b>one company controls an entire industry</b>, with no real competition. It can charge any price it wants.</li>
+       <li><b>Trust</b> — several companies <b>combined under one board</b> to reduce competition and control a market (Rockefeller's Standard Oil Trust, 1882).</li>
+       <li><b>Horizontal integration</b> — buying up your <b>competitors</b> in the same business. <i>Rockefeller bought rival oil refineries.</i></li>
+       <li><b>Vertical integration</b> — owning <b>every step</b> of making a product, from raw materials to finished goods. <i>Carnegie owned iron mines, coal, railroads, AND steel mills.</i></li>
+     </ul>
+     <p>Memory trick: <b>Horizontal = across</b> (same level, rivals). <b>Vertical = up and down</b> (every step of the chain).</p>` ,
+     flash:[{q:"Horizontal vs. vertical integration?",a:"Horizontal = buy your competitors. Vertical = own every step of production, from raw materials to finished product."},{q:"What is a trust?",a:"A group of companies combined under one board to reduce competition and control a market."}] },
+   { emoji:"🎩", title:"Carnegie & Rockefeller", summary:`<span class="tag">Part 1</span>
+     <h2>The Two Giants</h2>
+     <ul>
+       <li><b>Andrew Carnegie</b> — <b>steel</b>. Used <b>vertical integration</b>. Sold his company in 1901 to J.P. Morgan (it became U.S. Steel). Wrote "The Gospel of Wealth": the rich have a <b>duty to give their money back</b> to society. Funded about 2,500 libraries and Carnegie Hall.</li>
+       <li><b>John D. Rockefeller</b> — <b>oil</b> (Standard Oil). Used <b>horizontal integration</b> and secret railroad deals to control about <b>90%</b> of U.S. oil refining. Later gave away hundreds of millions (University of Chicago, Rockefeller Foundation).</li>
+       <li><b>Philanthropist</b> — a person who <b>gives large amounts of money to good causes</b>. Both Carnegie and Rockefeller became famous philanthropists.</li>
+     </ul>` ,
+     flash:[{q:"Carnegie = ? Rockefeller = ?",a:"Carnegie = steel (vertical integration). Rockefeller = oil / Standard Oil (horizontal integration)."},{q:"What is a philanthropist?",a:"Someone who gives large amounts of money to good causes, like libraries, schools, and universities."}] },
+   { emoji:"⚖️", title:"Robber Barons, Captains & Social Darwinism", summary:`<span class="tag">Part 1</span>
+     <h2>Heroes or Villains?</h2>
+     <p>People argued about the big businessmen. The <b>same men</b> got two very different labels:</p>
+     <ul>
+       <li><b>Robber Baron</b> — an <b>insult</b>: they got rich by <b>crushing competitors, paying workers little, and using unfair tactics</b>.</li>
+       <li><b>Captain of Industry</b> — a <b>compliment</b>: they <b>built industries, created jobs, made goods cheaper,</b> and gave money to charity.</li>
+       <li><b>Social Darwinism</b> — taking Darwin's "<b>survival of the fittest</b>" and applying it to people and business. It claimed the rich were rich because they were "fit," and the poor deserved their poverty — so the government shouldn't help. It was used to <b>justify laissez-faire</b> and huge gaps between rich and poor.</li>
+     </ul>` ,
+     flash:[{q:"Robber baron vs. captain of industry?",a:"Same men! Robber baron = insult (cheated, crushed rivals). Captain of industry = praise (built the nation, created jobs)."},{q:"What is Social Darwinism?",a:"Applying 'survival of the fittest' to society — the rich deserved wealth, the poor deserved poverty; used to justify laissez-faire."}] },
+ ]},
+ { n:2, title:"Workers & Unions", topics:[
+   { emoji:"🏭", title:"Problems of Workers", summary:`<span class="tag">Part 2</span>
+     <h2>Life in the Factories</h2>
+     <ul>
+       <li><b>Long hours</b> — often <b>12 hours a day, 6 days a week</b>.</li>
+       <li><b>Low wages</b> — barely enough to live on; women and children were paid even less.</li>
+       <li><b>Dangerous conditions</b> — unsafe machines, fires, bad air. If you were hurt, you were fired, with <b>no compensation</b>.</li>
+       <li><b>Child labor</b> — children worked in mills, mines, and factories instead of going to school.</li>
+     </ul>` ,
+     flash:[{q:"Name three problems factory workers faced.",a:"Long hours (12-hour days), low wages, dangerous conditions, child labor, no pay if injured."}] },
+   { emoji:"✊", title:"Unions, Scabs, the AFL & Gompers", summary:`<span class="tag">Part 2</span>
+     <h2>Workers Organize</h2>
+     <ul>
+       <li><b>Union</b> — an organization of workers who join together to demand better <b>wages, hours, and conditions</b>. Their tools: <b>collective bargaining</b> (negotiating as a group) and <b>strikes</b> (refusing to work).</li>
+       <li><b>Scabs</b> — <b>replacement workers</b> hired by owners to take strikers' jobs and break a strike. (Owners also used lockouts, blacklists, and private guards.)</li>
+       <li><b>AFL (American Federation of Labor, 1886)</b> — a union of <b>skilled workers</b> organized by craft. Focused on "bread and butter" goals: <b>higher wages, shorter hours, safer workplaces</b>.</li>
+       <li><b>Samuel Gompers</b> — the founder and longtime <b>leader of the AFL</b>.</li>
+     </ul>` ,
+     flash:[{q:"What is a scab?",a:"A replacement worker hired to take a striker's job and break a strike."},{q:"Who led the AFL, and who did it organize?",a:"Samuel Gompers; it organized skilled workers for better wages, hours, and conditions."}] },
+   { emoji:"🔥", title:"The Triangle Shirtwaist Fire", summary:`<span class="tag">Part 2 · 1911</span>
+     <h2>Tragedy in New York City</h2>
+     <p>On March 25, 1911, a fire broke out at the <b>Triangle Shirtwaist Factory</b> in Manhattan. <b>146 workers died</b> — mostly <b>young immigrant women</b>. The exit doors were <b>locked</b> (to stop breaks and theft), the fire escape collapsed, and fire ladders couldn't reach the upper floors.</p>
+     <p><b>Result:</b> public outrage led New York to pass <b>new factory safety laws</b> — fire exits, sprinklers, fire drills, and limits on hours. It's a classic example of a disaster leading to <b>reform</b>.</p>` ,
+     flash:[{q:"What was the Triangle Shirtwaist Fire and what did it lead to?",a:"A 1911 NYC factory fire that killed 146 workers (locked doors); it led to new factory safety laws."}] },
+   { emoji:"📜", title:"Worker Reforms Before & After the Great Depression", summary:`<span class="tag">Part 2 · 1900–1938</span>
+     <h2>How Workers Finally Won Protection</h2>
+     <p><b>BEFORE the Great Depression (Progressive Era)</b> — reforms were mostly <b>state laws</b> and often limited:</p>
+     <ul>
+       <li>Factory safety laws (after the Triangle Fire), <b>workers' compensation</b> for injuries, limits on hours for women, and <b>child labor laws</b> — but courts often struck them down.</li>
+       <li><b>Clayton Act (1914)</b> said unions were not illegal "trusts."</li>
+     </ul>
+     <p><b>AFTER the Great Depression began (1929) — FDR's New Deal</b> made protections <b>federal</b> and permanent:</p>
+     <ul>
+       <li><b>Wagner Act (1935)</b> — guaranteed workers the <b>right to join unions</b> and bargain collectively.</li>
+       <li><b>Social Security Act (1935)</b> — pensions for the elderly and unemployment insurance.</li>
+       <li><b>Fair Labor Standards Act (1938)</b> — <b>minimum wage, 40-hour work week</b>, and a ban on most <b>child labor</b>.</li>
+     </ul>
+     <p>Big idea: <b>before = state, limited; after = federal, nationwide.</b></p>` ,
+     flash:[{q:"Worker reforms before vs. after the Great Depression?",a:"Before: mostly limited state laws (safety, child labor, hours). After: federal New Deal laws — Wagner Act, Social Security, Fair Labor Standards Act (minimum wage, 40-hr week)."}] },
+ ]},
+ { n:3, title:"Cities, Farmers & Immigration Laws", topics:[
+   { emoji:"🏙️", title:"Urban Problems & Political Machines", summary:`<span class="tag">Part 3</span>
+     <h2>Crowded, Corrupt Cities</h2>
+     <ul>
+       <li><b>Urban problems</b> — cities grew too fast: <b>overcrowded tenements</b>, disease, poor sanitation, pollution, crime, and fires.</li>
+       <li><b>Political machines</b> — organizations that <b>controlled city governments</b>. A "boss" traded <b>favors (jobs, food, help for immigrants) for votes</b>, then used power to steal money through <b>bribes and kickbacks (graft)</b>.</li>
+       <li>Most famous: <b>Tammany Hall</b> in New York City, led by <b>Boss William Tweed</b>. Cartoonist <b>Thomas Nast</b> helped expose and bring him down.</li>
+     </ul>` ,
+     flash:[{q:"What was a political machine?",a:"An organization that controlled a city government by trading favors (jobs, help) for votes — often corrupt (Tammany Hall, Boss Tweed)."},{q:"Name two urban problems.",a:"Overcrowded tenements, disease, poor sanitation, pollution, crime, fires."}] },
+   { emoji:"🌾", title:"Grangers & Populists", summary:`<span class="tag">Part 3 · 1867–1896</span>
+     <h2>Farmers Fight Back</h2>
+     <p>Farmers were hurt by <b>low crop prices, debt, and high railroad shipping rates</b>.</p>
+     <ul>
+       <li><b>Granger Movement (the Grange, 1867)</b> — a farmers' organization that fought <b>railroad abuses</b>. It won "Granger laws" in some states to <b>regulate railroad and grain storage rates</b>.</li>
+       <li><b>Populist Party (1892)</b> — a political party of <b>farmers and workers</b>. It wanted a <b>graduated income tax</b>, <b>government control of railroads</b>, <b>direct election of senators</b>, an 8-hour day, and more money in circulation ("free silver"). William Jennings Bryan ran in 1896 with Populist support and lost.</li>
+       <li>The Populists lost, but <b>many of their ideas later became law</b> in the Progressive Era (income tax, 17th Amendment).</li>
+     </ul>` ,
+     flash:[{q:"What did the Granger Movement fight?",a:"High railroad and grain storage rates that hurt farmers."},{q:"Who formed the Populist Party and what did it want?",a:"Farmers and workers; income tax, gov't control of railroads, direct election of senators, free silver."}] },
+   { emoji:"🚫", title:"Chinese Exclusion Act & Gentlemen's Agreement", summary:`<span class="tag">Part 3</span>
+     <h2>Limiting Asian Immigration (Nativism)</h2>
+     <p>Some Americans feared immigrants would take jobs and change the culture (<b>nativism</b>). This led to laws aimed at Asian immigrants:</p>
+     <ul>
+       <li><b>Chinese Exclusion Act (1882)</b> — <b>banned Chinese laborers</b> from immigrating. The <b>first U.S. law to ban a specific ethnic group</b>. (Not repealed until 1943.)</li>
+       <li><b>Gentlemen's Agreement (1907)</b> — an <b>informal deal with Japan</b>: Japan <b>limited the emigration</b> of its workers to the U.S., and in return San Francisco <b>stopped segregating Japanese students</b>.</li>
+     </ul>` ,
+     flash:[{q:"Chinese Exclusion Act vs. Gentlemen's Agreement?",a:"Chinese Exclusion Act (1882) = a law banning Chinese laborers. Gentlemen's Agreement (1907) = informal deal where Japan limited emigration."}] },
+ ]},
+ { n:4, title:"The Progressive Era", topics:[
+   { emoji:"🔍", title:"The Progressive Era & the Muckrakers", summary:`<span class="tag">Part 4 · about 1890–1920</span>
+     <h2>Reformers Take On the Problems</h2>
+     <p>The <b>Progressive Era</b> was a time when reformers used <b>government to fix the problems</b> caused by industrialization and city growth: corruption, monopolies, unsafe food, child labor, and terrible working conditions.</p>
+     <p><b>Muckrakers</b> were <b>journalists and writers who exposed corruption and injustice</b> so the public would demand change. (President Theodore Roosevelt gave them the nickname.)</p>
+     <ul>
+       <li><b>Upton Sinclair</b> — wrote <b>The Jungle</b> (1906), about the filthy, dangerous <b>Chicago meatpacking</b> industry.</li>
+       <li><b>Ida Tarbell</b> — exposed <b>Rockefeller's Standard Oil</b> and its unfair tactics. Standard Oil was broken up in 1911.</li>
+       <li><b>Jacob Riis</b> — a photographer who showed the misery of NYC tenements in <b>How the Other Half Lives</b> (1890).</li>
+     </ul>` ,
+     flash:[{q:"Who were the muckrakers?",a:"Journalists and writers who exposed corruption and injustice to push for reform."},{q:"Match: Sinclair, Tarbell, Riis.",a:"Sinclair = The Jungle (meatpacking). Tarbell = Standard Oil. Riis = tenement photos, How the Other Half Lives."}] },
+   { emoji:"🥩", title:"The Jungle, Meat Inspection & the FDA", summary:`<span class="tag">Part 4 · 1906</span>
+     <h2>From a Novel to a Law</h2>
+     <p><b>The Jungle</b> described rats, spoiled meat, and chemicals going into America's food. Readers were horrified. President Theodore Roosevelt acted the same year (1906):</p>
+     <ul>
+       <li><b>Meat Inspection Act (1906)</b> — required <b>federal inspection of meat</b> and sanitary conditions in meatpacking plants.</li>
+       <li><b>Pure Food and Drug Act (1906)</b> — banned <b>unsafe or falsely labeled food and medicine</b>. Its enforcement grew into the <b>FDA (Food and Drug Administration)</b>, the agency that still makes sure food and drugs are safe today.</li>
+     </ul>
+     <p>Sinclair had wanted to help the <i>workers</i> — but readers cared most about their <i>food</i>.</p>` ,
+     flash:[{q:"What two laws came after The Jungle?",a:"The Meat Inspection Act and the Pure Food and Drug Act (1906), which led to the FDA."},{q:"What does the FDA do?",a:"Makes sure food and medicine are safe and honestly labeled."}] },
+   { emoji:"🏠", title:"Jane Addams & Hull House", summary:`<span class="tag">Part 4 · 1889</span>
+     <h2>Helping Immigrants in the City</h2>
+     <p><b>Jane Addams</b> founded <b>Hull House</b> (1889) in Chicago — a <b>settlement house</b> that helped poor <b>immigrants</b> with classes in English, childcare, health care, and job training. She also fought for child labor laws and women's suffrage and won the <b>Nobel Peace Prize</b> (1931).</p>` ,
+     flash:[{q:"Who was Jane Addams?",a:"A reformer who founded Hull House, a Chicago settlement house that helped immigrants."}] },
+   { emoji:"🧸", title:"TR's Square Deal, Antitrust & Conservation", summary:`<span class="tag">Part 4 · 1901–1914</span>
+     <h2>Progressive Presidents Act</h2>
+     <ul>
+       <li><b>Square Deal</b> — <b>Theodore Roosevelt's</b> program promising a <b>fair deal for everyone</b>: business, workers, and consumers. Remember the <b>3 C's</b>: <b>control of corporations, consumer protection, conservation</b>.</li>
+       <li><b>Sherman Antitrust Act (1890)</b> — the first law to <b>outlaw monopolies and trusts</b> that limit trade. It was weak and vague at first. TR used it to "bust" trusts, earning the nickname "<b>trust buster</b>."</li>
+       <li><b>Clayton Antitrust Act (1914)</b> — under Wilson, it <b>strengthened</b> the Sherman Act, banned more unfair business practices, and <b>protected unions</b> from being treated as trusts.</li>
+       <li><b>Conservation</b> — <b>protecting natural resources</b> (forests, land, water, wildlife). TR set aside about 230 million acres as national forests, parks, and wildlife refuges.</li>
+     </ul>` ,
+     flash:[{q:"What were the 3 C's of the Square Deal?",a:"Control of corporations, consumer protection, conservation."},{q:"Sherman vs. Clayton Antitrust Act?",a:"Sherman (1890) first outlawed monopolies/trusts but was weak. Clayton (1914) strengthened it and protected unions."}] },
+   { emoji:"🏦", title:"Federal Reserve, the 17th & Democratic Reforms", summary:`<span class="tag">Part 4</span>
+     <h2>Changing the Government Itself</h2>
+     <ul>
+       <li><b>Federal Reserve (1913)</b> — created under Wilson as the nation's <b>central banking system</b>. It <b>controls the money supply</b> and interest rates to keep banks and the economy stable.</li>
+       <li><b>17th Amendment (1913)</b> — <b>senators are elected directly by the voters</b>, instead of being chosen by state legislatures (which machines and big business could bribe).</li>
+       <li><b>Initiative</b> — citizens can <b>propose a new law</b> by collecting signatures on a petition.</li>
+       <li><b>Referendum</b> — voters <b>vote directly on a law</b> or proposal.</li>
+       <li><b>Recall</b> — voters can <b>remove an elected official from office</b> before the term is over.</li>
+     </ul>
+     <p>Memory trick: <b>Initiative = Introduce</b> a law. <b>Referendum = vote on it.</b> <b>Recall = remove</b> the official.</p>` ,
+     flash:[{q:"Initiative, referendum, recall — what does each do?",a:"Initiative = citizens propose a law. Referendum = voters vote on a law. Recall = voters remove an official from office."},{q:"What did the 17th Amendment do?",a:"Senators are elected directly by the people instead of by state legislatures."}] },
+ ]},
+ { n:5, title:"Women's Rights & New Amendments", topics:[
+   { emoji:"📝", title:"Seneca Falls & the Declaration of Sentiments", summary:`<span class="tag">Part 5 · 1848</span>
+     <h2>Where the Movement Began</h2>
+     <p>The <b>Seneca Falls Convention</b> (1848, Seneca Falls, New York) was the <b>first women's rights convention</b> in the U.S., organized by <b>Elizabeth Cady Stanton and Lucretia Mott</b>.</p>
+     <p>There they wrote the <b>Declaration of Sentiments</b>, modeled on the Declaration of Independence: <b>"all men and women are created equal."</b> It listed the ways women were treated unfairly and demanded equal rights — including the <b>right to vote</b>.</p>` ,
+     flash:[{q:"What happened at Seneca Falls (1848)?",a:"The first women's rights convention; they wrote the Declaration of Sentiments."},{q:"What was the Declaration of Sentiments?",a:"A document modeled on the Declaration of Independence saying 'all men and women are created equal' and demanding women's rights, including voting."}] },
+   { emoji:"🗳️", title:"Susan B. Anthony, Protests & the 19th Amendment", summary:`<span class="tag">Part 5 · 1848–1920</span>
+     <h2>The Long Fight for the Vote</h2>
+     <ul>
+       <li><b>Susan B. Anthony</b> — a leader of the <b>women's suffrage</b> (voting) movement. She was <b>arrested for voting</b> in 1872 to protest. The 19th Amendment was nicknamed the "Anthony Amendment."</li>
+       <li><b>Women's rights protests</b> — suffragists held <b>marches and parades</b> (a huge one in Washington, D.C., in 1913), and Alice Paul's "Silent Sentinels" <b>picketed the White House</b> (1917). Many were jailed and went on hunger strikes.</li>
+       <li><b>19th Amendment (1920)</b> — gave <b>women the right to vote</b>. It took 72 years after Seneca Falls!</li>
+     </ul>` ,
+     flash:[{q:"What did the 19th Amendment do?",a:"Gave women the right to vote (1920)."},{q:"Who was Susan B. Anthony?",a:"A women's suffrage leader who was arrested for voting in 1872."}] },
+   { emoji:"🍺", title:"The 18th Amendment (Prohibition)", summary:`<span class="tag">Part 5 · 1919</span>
+     <h2>Banning Alcohol</h2>
+     <p>Many Progressives (especially women's groups in the <b>temperance</b> movement) believed alcohol caused poverty, violence, and broken families.</p>
+     <p>The <b>18th Amendment (1919)</b> started <b>Prohibition</b>: it <b>banned making, selling, and transporting alcohol</b>. It led to illegal bars (speakeasies) and organized crime, and was <b>repealed by the 21st Amendment in 1933</b>.</p>
+     <p><b>Amendment cheat sheet:</b> <b>17 = elect senators</b> · <b>18 = no alcohol</b> · <b>19 = women vote</b>.</p>` ,
+     flash:[{q:"17th, 18th, 19th Amendments?",a:"17th = direct election of senators. 18th = Prohibition (banned alcohol). 19th = women's right to vote."}] },
+ ]},
+];
+
+const QUESTIONS = [
+ // ---- Part 1: Industrialization & Big Business ----
+ {id:'a1', day:1, q:"What is industrialization?", o:["The shift from farms and handmade goods to factories and machines","A law that broke up monopolies","A farmers' political party","A women's rights convention"], c:0, e:"Industrialization = factories and machines making goods in huge amounts."},
+ {id:'a2', day:1, q:"The shift from making goods by hand to making them in factories with machines is called:", o:["Industrialization","Urbanization","Conservation","Prohibition"], c:0, e:"That's industrialization."},
+ {id:'a3', day:1, q:"What does laissez-faire capitalism mean?", o:["The government should stay out of business","The government should own all businesses","Workers should run the factories","Prices should be set by the president"], c:0, e:"Laissez-faire = 'let it be' — no government interference in business."},
+ {id:'a4', day:1, q:"The belief that the government should NOT regulate business is called:", o:["Laissez-faire capitalism","The Square Deal","Populism","Muckraking"], c:0, e:"Laissez-faire capitalism."},
+ {id:'a5', day:1, q:"What is a monopoly?", o:["When one company controls an entire industry","A union of skilled workers","A city government run by a boss","A tax on imported goods"], c:0, e:"Monopoly = one company, no competition."},
+ {id:'a6', day:1, q:"When ONE company controls a whole industry with no real competition, it has a:", o:["Monopoly","Union","Referendum","Settlement house"], c:0, e:"That's a monopoly."},
+ {id:'a7', day:1, q:"What was a trust?", o:["A group of companies combined under one board to reduce competition","A bank that lent money to farmers","A charity run by a philanthropist","A law protecting workers"], c:0, e:"A trust combined companies to control a market (e.g., the Standard Oil Trust)."},
+ {id:'a8', day:1, q:"Buying up your COMPETITORS in the same industry is called:", o:["Horizontal integration","Vertical integration","Collective bargaining","Conservation"], c:0, e:"Horizontal = across = rivals. Rockefeller did this with oil refineries."},
+ {id:'a9', day:1, q:"Owning EVERY step of production, from raw materials to the finished product, is called:", o:["Vertical integration","Horizontal integration","Laissez-faire","Social Darwinism"], c:0, e:"Vertical = up and down the chain. Carnegie owned mines, railroads, and mills."},
+ {id:'a10', day:1, q:"Andrew Carnegie owned iron mines, coal fields, railroads, AND steel mills. This is an example of:", o:["Vertical integration","Horizontal integration","A political machine","A referendum"], c:0, e:"Controlling every step = vertical integration."},
+ {id:'a11', day:1, q:"Which industry is matched with the correct businessman?", o:["Carnegie — steel; Rockefeller — oil","Carnegie — oil; Rockefeller — steel","Carnegie — railroads; Rockefeller — banking","Carnegie — meatpacking; Rockefeller — textiles"], c:0, e:"Carnegie = steel. Rockefeller = oil (Standard Oil)."},
+ {id:'a12', day:1, q:"John D. Rockefeller built a near-monopoly in which industry?", o:["Oil (Standard Oil)","Steel","Railroads","Meatpacking"], c:0, e:"Standard Oil controlled about 90% of U.S. oil refining."},
+ {id:'a13', day:1, q:"What is a philanthropist?", o:["Someone who gives large amounts of money to good causes","Someone who exposes corruption","A worker who replaces strikers","A city political boss"], c:0, e:"Carnegie and Rockefeller became famous philanthropists."},
+ {id:'a14', day:1, q:"Carnegie funding about 2,500 public libraries made him a famous:", o:["Philanthropist","Robber baron","Muckraker","Populist"], c:0, e:"Giving money to good causes = philanthropist."},
+ {id:'a15', day:1, q:"Calling Rockefeller a 'robber baron' meant that he:", o:["Got rich by crushing competitors and using unfair tactics","Built industries and helped the nation grow","Gave away his money to charity","Fought for workers' rights"], c:0, e:"Robber baron is the insult."},
+ {id:'a16', day:1, q:"A businessman praised for building industry, creating jobs, and helping the nation grow was called a:", o:["Captain of Industry","Robber Baron","Muckraker","Scab"], c:0, e:"Captain of Industry is the compliment."},
+ {id:'a17', day:1, q:"What is the difference between a 'robber baron' and a 'captain of industry'?", o:["They describe the same men — one as villains, one as heroes","Robber barons ran railroads; captains ran ships","Robber barons were union leaders; captains were owners","There is no difference — both are compliments"], c:0, e:"Same people, two points of view: insult vs. praise."},
+ {id:'a18', day:1, q:"What was Social Darwinism?", o:["Applying 'survival of the fittest' to society to justify the gap between rich and poor","A program to protect forests and wildlife","A union of skilled workers","A law banning alcohol"], c:0, e:"Social Darwinism said the rich were 'fit' and the poor deserved poverty."},
+ {id:'a19', day:1, q:"The idea that the rich deserved their wealth because they were the 'fittest' is called:", o:["Social Darwinism","The Square Deal","Conservation","The Gospel of Unions"], c:0, e:"Social Darwinism — used to justify laissez-faire."},
+
+ // ---- Part 2: Workers & Unions ----
+ {id:'w1', day:2, q:"Which was a common problem for factory workers in the late 1800s?", o:["12-hour days, low pay, and dangerous conditions","Too much vacation time","Guaranteed minimum wage","Government health insurance"], c:0, e:"Long hours, low wages, danger, and child labor were common."},
+ {id:'w2', day:2, q:"Child labor, 12-hour days, and unsafe machines are all examples of:", o:["Problems of workers during industrialization","Progressive Era reforms","Populist Party goals","Democratic reforms"], c:0, e:"These were the problems that led workers to organize."},
+ {id:'w3', day:2, q:"What is a labor union?", o:["An organization of workers who join together to demand better wages, hours, and conditions","A group of companies that reduce competition","A city government run by a boss","A farmers' cooperative"], c:0, e:"Unions bargain collectively and can strike."},
+ {id:'w4', day:2, q:"Workers joining together to negotiate as a group and go on strike formed a:", o:["Union","Trust","Political machine","Settlement house"], c:0, e:"That's a union."},
+ {id:'w5', day:2, q:"What is a 'scab'?", o:["A replacement worker hired to take a striker's job","A union leader","A factory inspector","A journalist who exposes corruption"], c:0, e:"Scabs (strikebreakers) let owners keep factories running during a strike."},
+ {id:'w6', day:2, q:"During a strike, the owner hires new workers to replace the strikers. These workers are called:", o:["Scabs","Muckrakers","Grangers","Populists"], c:0, e:"Scabs."},
+ {id:'w7', day:2, q:"What was the AFL (American Federation of Labor)?", o:["A union of skilled workers fighting for better wages, hours, and conditions","A farmers' organization against railroads","A women's rights group","A government agency that inspects food"], c:0, e:"The AFL (1886) organized skilled workers by craft."},
+ {id:'w8', day:2, q:"A union of SKILLED workers, founded in 1886 and led by Samuel Gompers, was the:", o:["AFL","FDA","Grange","Populist Party"], c:0, e:"The American Federation of Labor."},
+ {id:'w9', day:2, q:"Who was Samuel Gompers?", o:["The founder and leader of the AFL","The author of The Jungle","The boss of Tammany Hall","The founder of Hull House"], c:0, e:"Gompers led the AFL for decades."},
+ {id:'w10', day:2, q:"The leader of the American Federation of Labor was:", o:["Samuel Gompers","Upton Sinclair","Boss Tweed","Jacob Riis"], c:0, e:"Samuel Gompers."},
+ {id:'w11', day:2, q:"What happened in the Triangle Shirtwaist Fire (1911)?", o:["146 workers, mostly young immigrant women, died in a NYC factory with locked doors","A union won a huge strike at a steel mill","Chicago's meatpacking plants burned down","A fire destroyed Tammany Hall"], c:0, e:"Locked exits and a collapsing fire escape trapped the workers."},
+ {id:'w12', day:2, q:"A 1911 New York City factory fire killed 146 workers because exit doors were locked. This was the:", o:["Triangle Shirtwaist Fire","Great Chicago Fire","Homestead Strike","Seneca Falls Convention"], c:0, e:"The Triangle Shirtwaist Fire."},
+ {id:'w13', day:2, q:"What was the main RESULT of the Triangle Shirtwaist Fire?", o:["New factory safety laws, like fire exits and sprinklers","The end of all labor unions","The 18th Amendment","The Chinese Exclusion Act"], c:0, e:"Disaster → outrage → reform."},
+ {id:'w14', day:2, q:"Which describes worker reforms BEFORE the Great Depression?", o:["Mostly state laws, like factory safety and child labor limits","A national minimum wage and 40-hour week","Social Security for every retired worker","A federal guarantee of the right to join unions"], c:0, e:"Before 1929, reforms were mostly state-level and limited."},
+ {id:'w15', day:2, q:"Which law came AFTER the Great Depression, during FDR's New Deal?", o:["Fair Labor Standards Act — minimum wage and 40-hour week","Sherman Antitrust Act","Chinese Exclusion Act","Meat Inspection Act"], c:0, e:"The FLSA (1938) set a federal minimum wage and 40-hour week."},
+ {id:'w16', day:2, q:"The Wagner Act (1935) guaranteed workers the right to:", o:["Join unions and bargain collectively","Vote for senators directly","Own land in the West","Buy alcohol"], c:0, e:"The Wagner Act protected union rights nationwide."},
+ {id:'w17', day:2, q:"How did worker protections change after the Great Depression?", o:["They became federal laws covering the whole country","They were all repealed","They only applied to farmers","They became the job of political machines"], c:0, e:"Before = state, limited. After = federal New Deal laws."},
+
+ // ---- Part 3: Cities, Farmers & Immigration Laws ----
+ {id:'c1', day:3, q:"Which was an URBAN problem in the late 1800s?", o:["Overcrowded tenements, disease, and crime","Low crop prices","High railroad rates for farmers","Too few factory jobs"], c:0, e:"Cities grew too fast for housing, sanitation, and safety."},
+ {id:'c2', day:3, q:"Overcrowded tenements, poor sanitation, disease, and fires are examples of:", o:["Urban problems","Populist goals","Progressive laws","Democratic reforms"], c:0, e:"These were urban problems."},
+ {id:'c3', day:3, q:"What was a political machine?", o:["An organization that controlled a city government by trading favors for votes","A machine used to count votes","A union of factory workers","A federal agency"], c:0, e:"Machines gave jobs and help for votes — and often stole public money."},
+ {id:'c4', day:3, q:"Tammany Hall and Boss Tweed in New York City are famous examples of a:", o:["Political machine","Labor union","Settlement house","Trust"], c:0, e:"Tammany Hall was NYC's powerful political machine."},
+ {id:'c5', day:3, q:"Why did many immigrants support political machines?", o:["Machines gave them jobs, food, and help in exchange for votes","Machines fought to ban immigration","Machines gave women the vote","Machines broke up monopolies"], c:0, e:"Favors for votes."},
+ {id:'c6', day:3, q:"What was the Granger Movement?", o:["A farmers' organization that fought high railroad rates","A union of skilled factory workers","A group of muckraking journalists","A women's suffrage march"], c:0, e:"The Grange won laws regulating railroad and grain storage rates."},
+ {id:'c7', day:3, q:"Farmers who organized in 1867 to fight railroad abuses formed the:", o:["Granger Movement (the Grange)","AFL","Tammany Hall","Federal Reserve"], c:0, e:"The Grange."},
+ {id:'c8', day:3, q:"What was the Populist Party?", o:["A party of farmers and workers that wanted an income tax and government control of railroads","A party of big businessmen","A party that wanted to end all immigration","A party that supported laissez-faire"], c:0, e:"The People's (Populist) Party, 1892."},
+ {id:'c9', day:3, q:"A political party of farmers and workers in the 1890s that wanted direct election of senators and an income tax was the:", o:["Populist Party","Progressive Party","Whig Party","Federalist Party"], c:0, e:"The Populists — many of their ideas later became law."},
+ {id:'c10', day:3, q:"Which Populist idea later became a constitutional amendment?", o:["Direct election of senators (17th Amendment)","Banning alcohol","Ending the Electoral College","Banning all immigration"], c:0, e:"The 17th Amendment (1913)."},
+ {id:'c11', day:3, q:"What did the Chinese Exclusion Act (1882) do?", o:["Banned Chinese laborers from immigrating to the U.S.","Gave Chinese immigrants free land","Limited Japanese immigration by informal agreement","Ended segregation in schools"], c:0, e:"The first U.S. law to ban a specific ethnic group."},
+ {id:'c12', day:3, q:"The first U.S. law to ban immigration by a specific ethnic group was the:", o:["Chinese Exclusion Act","Gentlemen's Agreement","Meat Inspection Act","Clayton Act"], c:0, e:"The Chinese Exclusion Act of 1882."},
+ {id:'c13', day:3, q:"What was the Gentlemen's Agreement (1907)?", o:["An informal deal in which Japan limited emigration to the U.S.","A law banning Chinese workers","A treaty ending a war with Spain","An agreement between unions and owners"], c:0, e:"In return, San Francisco stopped segregating Japanese students."},
+ {id:'c14', day:3, q:"An INFORMAL agreement in which Japan agreed to limit its workers coming to the U.S. was the:", o:["Gentlemen's Agreement","Chinese Exclusion Act","Square Deal","Declaration of Sentiments"], c:0, e:"The Gentlemen's Agreement (1907)."},
+
+ // ---- Part 4: The Progressive Era ----
+ {id:'p1', day:4, q:"What was the Progressive Era?", o:["A time when reformers used government to fix problems caused by industrialization","A time when government stayed out of business","The years of the Civil War","A period when immigration was banned"], c:0, e:"Roughly 1890–1920."},
+ {id:'p2', day:4, q:"The period (about 1890–1920) when reformers fought corruption, monopolies, and unsafe conditions is called the:", o:["Progressive Era","Gilded Age","Reconstruction","Great Depression"], c:0, e:"The Progressive Era."},
+ {id:'p3', day:4, q:"Who were the muckrakers?", o:["Journalists and writers who exposed corruption and injustice","Factory owners who opposed unions","Farmers who fought railroads","Replacement workers during strikes"], c:0, e:"Theodore Roosevelt gave them the nickname."},
+ {id:'p4', day:4, q:"Writers like Upton Sinclair and Ida Tarbell who exposed problems in society were called:", o:["Muckrakers","Robber barons","Grangers","Scabs"], c:0, e:"Muckrakers."},
+ {id:'p5', day:4, q:"What was The Jungle about?", o:["The filthy, dangerous Chicago meatpacking industry","Life in the Amazon rainforest","Rockefeller's oil company","Women's fight for the vote"], c:0, e:"Upton Sinclair's 1906 novel."},
+ {id:'p6', day:4, q:"Upton Sinclair's 1906 novel that exposed the meatpacking industry was:", o:["The Jungle","How the Other Half Lives","The Gospel of Wealth","The History of the Standard Oil Company"], c:0, e:"The Jungle."},
+ {id:'p7', day:4, q:"Who wrote The Jungle?", o:["Upton Sinclair","Ida Tarbell","Jacob Riis","Jane Addams"], c:0, e:"Upton Sinclair."},
+ {id:'p8', day:4, q:"Ida Tarbell is best known for exposing:", o:["Rockefeller's Standard Oil Company","The meatpacking industry","NYC tenements","Tammany Hall"], c:0, e:"Standard Oil was broken up in 1911."},
+ {id:'p9', day:4, q:"The muckraker who exposed the unfair tactics of Standard Oil was:", o:["Ida Tarbell","Upton Sinclair","Jacob Riis","Samuel Gompers"], c:0, e:"Ida Tarbell."},
+ {id:'p10', day:4, q:"Jacob Riis is best known for:", o:["Photographing NYC tenements in How the Other Half Lives","Founding Hull House","Leading the AFL","Writing The Jungle"], c:0, e:"His photos showed the misery of tenement life."},
+ {id:'p11', day:4, q:"The photographer who showed the poverty of New York City tenements was:", o:["Jacob Riis","Ida Tarbell","Upton Sinclair","Boss Tweed"], c:0, e:"Jacob Riis."},
+ {id:'p12', day:4, q:"Jane Addams is best known for:", o:["Founding Hull House, a settlement house that helped immigrants","Exposing Standard Oil","Leading the AFL","Writing the Declaration of Sentiments"], c:0, e:"Hull House, Chicago, 1889."},
+ {id:'p13', day:4, q:"The reformer who founded Hull House in Chicago to help immigrants was:", o:["Jane Addams","Susan B. Anthony","Ida Tarbell","Lucretia Mott"], c:0, e:"Jane Addams."},
+ {id:'p14', day:4, q:"What did the Meat Inspection Act (1906) do?", o:["Required federal inspection of meat and clean meatpacking plants","Banned alcohol","Broke up Standard Oil","Gave workers a minimum wage"], c:0, e:"It came right after The Jungle."},
+ {id:'p15', day:4, q:"Which law was a DIRECT result of The Jungle?", o:["The Meat Inspection Act","The Chinese Exclusion Act","The 19th Amendment","The Federal Reserve Act"], c:0, e:"The Jungle → Meat Inspection Act (and the Pure Food and Drug Act)."},
+ {id:'p16', day:4, q:"What does the FDA do?", o:["Makes sure food and medicine are safe and honestly labeled","Controls the nation's money supply","Protects national forests","Inspects factory fire exits"], c:0, e:"It grew out of the Pure Food and Drug Act of 1906."},
+ {id:'p17', day:4, q:"The agency that grew out of the Pure Food and Drug Act (1906) to keep food and medicine safe is the:", o:["FDA","Federal Reserve","AFL","Grange"], c:0, e:"The Food and Drug Administration."},
+ {id:'p18', day:4, q:"What did the Sherman Antitrust Act (1890) do?", o:["Outlawed monopolies and trusts that limited trade","Gave women the vote","Created the Federal Reserve","Banned Chinese immigration"], c:0, e:"The first antitrust law — weak at first."},
+ {id:'p19', day:4, q:"How did the Clayton Antitrust Act (1914) change the Sherman Act?", o:["It strengthened it and protected unions from being treated as trusts","It repealed it","It created more monopolies","It banned all labor unions"], c:0, e:"Clayton strengthened antitrust law and protected unions."},
+ {id:'p20', day:4, q:"Laws passed to break up monopolies and trusts are called:", o:["Antitrust acts (Sherman and Clayton)","Exclusion acts","Inspection acts","Prohibition acts"], c:0, e:"Antitrust = against trusts."},
+ {id:'p21', day:4, q:"What was the Square Deal?", o:["Theodore Roosevelt's program promising fairness for business, workers, and consumers","Wilson's plan to create a central bank","A deal with Japan limiting immigration","A union contract with steel owners"], c:0, e:"The 3 C's: control corporations, consumer protection, conservation."},
+ {id:'p22', day:4, q:"Theodore Roosevelt's program of 'control of corporations, consumer protection, and conservation' was the:", o:["Square Deal","New Deal","Fair Deal","Gentlemen's Agreement"], c:0, e:"The Square Deal. (The New Deal was FDR, later.)"},
+ {id:'p23', day:4, q:"What is conservation?", o:["Protecting natural resources like forests, land, and wildlife","Saving money in banks","Keeping laissez-faire policies","Limiting immigration"], c:0, e:"TR protected about 230 million acres."},
+ {id:'p24', day:4, q:"Theodore Roosevelt setting aside millions of acres as national forests and parks is an example of:", o:["Conservation","Industrialization","Vertical integration","Prohibition"], c:0, e:"Conservation."},
+ {id:'p25', day:4, q:"What does the Federal Reserve do?", o:["Acts as the central bank and controls the money supply","Inspects meat","Protects national parks","Elects senators"], c:0, e:"Created in 1913 under Wilson."},
+ {id:'p26', day:4, q:"The central banking system created in 1913 to manage the nation's money supply is the:", o:["Federal Reserve","FDA","AFL","Grange"], c:0, e:"The Federal Reserve."},
+ {id:'p27', day:4, q:"What did the 17th Amendment do?", o:["Let voters elect senators directly","Banned alcohol","Gave women the vote","Ended slavery"], c:0, e:"Before 1913, state legislatures chose senators."},
+ {id:'p28', day:4, q:"The amendment that changed how SENATORS are chosen — directly by the voters — is the:", o:["17th Amendment","18th Amendment","19th Amendment","15th Amendment"], c:0, e:"17 = elect senators."},
+ {id:'p29', day:4, q:"What is an initiative?", o:["Citizens propose a new law by collecting petition signatures","Voters remove an official from office","Voters approve or reject a law","The president vetoes a law"], c:0, e:"Initiative = introduce a law."},
+ {id:'p30', day:4, q:"What is a referendum?", o:["Voters vote directly on a law or proposal","Citizens propose a new law by petition","Voters remove an elected official","Congress overrides a veto"], c:0, e:"Referendum = the people vote on it."},
+ {id:'p31', day:4, q:"What is a recall?", o:["Voters remove an elected official before the term ends","Citizens propose a new law","Voters approve a new law","A company takes back unsafe products"], c:0, e:"Recall = remove."},
+ {id:'p32', day:4, q:"Voters in a state want to REMOVE their governor before the term is over. They would use a:", o:["Recall","Referendum","Initiative","Filibuster"], c:0, e:"Recall."},
+ {id:'p33', day:4, q:"Initiative, referendum, and recall are examples of:", o:["Democratic reforms that gave voters more power","Laissez-faire policies","Political machine tactics","Antitrust laws"], c:0, e:"They took power from bosses and gave it to voters."},
+
+ // ---- Part 5: Women's Rights & Amendments ----
+ {id:'v1', day:5, q:"What was the Seneca Falls Convention (1848)?", o:["The first women's rights convention in the U.S.","A meeting to form the AFL","A farmers' meeting against railroads","The convention that wrote the Constitution"], c:0, e:"Organized by Elizabeth Cady Stanton and Lucretia Mott in New York."},
+ {id:'v2', day:5, q:"The first women's rights convention, held in New York in 1848, was the:", o:["Seneca Falls Convention","Constitutional Convention","Hull House meeting","Populist Convention"], c:0, e:"Seneca Falls."},
+ {id:'v3', day:5, q:"What was the Declaration of Sentiments?", o:["A document saying 'all men and women are created equal' and demanding women's rights","A list of workers' demands from the AFL","Theodore Roosevelt's plan for conservation","A law banning alcohol"], c:0, e:"Modeled on the Declaration of Independence."},
+ {id:'v4', day:5, q:"The document written at Seneca Falls, modeled on the Declaration of Independence, was the:", o:["Declaration of Sentiments","Gospel of Wealth","Square Deal","Omaha Platform"], c:0, e:"The Declaration of Sentiments."},
+ {id:'v5', day:5, q:"Who was Susan B. Anthony?", o:["A women's suffrage leader who was arrested for voting in 1872","The founder of Hull House","A muckraker who exposed Standard Oil","The leader of the AFL"], c:0, e:"The 19th Amendment was nicknamed the 'Anthony Amendment.'"},
+ {id:'v6', day:5, q:"The suffrage leader who was arrested in 1872 for voting was:", o:["Susan B. Anthony","Jane Addams","Ida Tarbell","Lucretia Mott"], c:0, e:"Susan B. Anthony."},
+ {id:'v7', day:5, q:"Which was a women's rights protest tactic?", o:["Marching in parades and picketing the White House","Forming political machines","Hiring scabs","Buying up competitors"], c:0, e:"The 1913 D.C. parade and the 1917 'Silent Sentinels.'"},
+ {id:'v8', day:5, q:"What did the 19th Amendment (1920) do?", o:["Gave women the right to vote","Banned alcohol","Let voters elect senators","Created an income tax"], c:0, e:"19 = women vote."},
+ {id:'v9', day:5, q:"The amendment that gave WOMEN the right to vote is the:", o:["19th Amendment","18th Amendment","17th Amendment","13th Amendment"], c:0, e:"The 19th, in 1920 — 72 years after Seneca Falls."},
+ {id:'v10', day:5, q:"What did the 18th Amendment (1919) do?", o:["Banned making, selling, and transporting alcohol (Prohibition)","Gave women the right to vote","Let voters elect senators","Created the Federal Reserve"], c:0, e:"Prohibition — repealed by the 21st Amendment in 1933."},
+ {id:'v11', day:5, q:"Prohibition, which banned alcohol, began with the:", o:["18th Amendment","17th Amendment","19th Amendment","21st Amendment"], c:0, e:"18 = no alcohol. (The 21st ended it.)"},
+ {id:'v12', day:5, q:"Which list correctly matches the amendments?", o:["17th = elect senators, 18th = Prohibition, 19th = women vote","17th = women vote, 18th = elect senators, 19th = Prohibition","17th = Prohibition, 18th = women vote, 19th = elect senators","17th = income tax, 18th = women vote, 19th = Prohibition"], c:0, e:"17 senators · 18 no alcohol · 19 women vote."},
+];
+
+
+/* ===================== STATE / GAME ===================== */
+const app = document.getElementById('app');
+let read={}, gold=0, earned={};
+try{ read=JSON.parse(localStorage.getItem('pe_read')||'{}'); }catch(e){ read={}; }
+try{ gold=parseInt(localStorage.getItem('pe_gold'))||0; }catch(e){ gold=0; }
+try{ earned=JSON.parse(localStorage.getItem('pe_earned')||'{}'); }catch(e){ earned={}; }
+function save(){ try{ localStorage.setItem('pe_read',JSON.stringify(read)); localStorage.setItem('pe_gold',gold); localStorage.setItem('pe_earned',JSON.stringify(earned)); }catch(e){} }
+
+const MILESTONES=["Steel Mills","Standard Oil","The AFL","Hull House","The Jungle","Trust Busting","National Parks","The Federal Reserve","Votes for Women"];
+const PER=50;
+function captured(){ return Math.min(MILESTONES.length, Math.floor(gold/PER)); }
+const RANKS=[[0,"Newsboy","📰"],[90,"Factory Worker","⚙️"],[190,"Union Organizer","✊"],[300,"Muckraker","🔍"],[420,"Reformer","📜"],[540,"Trust Buster","🧸"]];
+function rankFor(g){ let r=RANKS[0]; RANKS.forEach(x=>{ if(g>=x[0]) r=x; }); return r; }
+function renderStats(){ const r=rankFor(gold); const el=document.getElementById('stats'); if(el) el.innerHTML=`<span class="pill gold">🪙 ${gold} gold</span><span class="pill">${r[2]} ${r[1]} Vaughn</span>`; }
+function toast(msg,isTerr){ const box=document.getElementById('toasts'); if(!box) return; const d=document.createElement('div'); d.className='toast'+(isTerr?' terr':''); d.textContent=msg; box.appendChild(d); setTimeout(()=>d.remove(),2100); }
+function addGold(amt,key,label){ if(key){ if(earned[key]) return; earned[key]=true; } const before=captured(); gold+=amt; save(); renderStats(); toast(`+${amt} 🪙 ${label||''}`.trim()); const after=captured(); for(let k=before;k<after;k++){ setTimeout(()=>toast(`🏅 Unlocked: ${MILESTONES[k]}!`,true),500*(k-before+1)); } }
+function resetGame(){ if(!confirm("Start over? This clears your gold, rank, and study progress.")) return; read={}; gold=0; earned={}; save(); renderStats(); home(); }
+
+/* ===================== VIEWS ===================== */
+function dayProgress(d){ let done=0; d.topics.forEach((t,ti)=>{ if(read[d.n+'_'+ti]) done++; }); return done; }
+
+function home(){
+  renderStats();
+  const cap=captured(), N=MILESTONES.length, goal=PER*N;
+  const vpct=Math.round(Math.min(gold,goal)/goal*100);
+  let terr=''; MILESTONES.forEach((t,k)=>{ terr+=`<div class="terr ${k<cap?'won':''}"><span class="tflag">${k<cap?'🏅':'🔒'}</span>${t}</div>`; });
+  let html=`<div class="card campaign">
+      <h3>🔍 Vaughn the Reformer</h3>
+      <p class="sub">Study each part &amp; ace the practice test to earn gold. Every ${PER} gold unlocks a reform of the era!</p>
+      <div class="vbar"><div class="vfill" style="width:${vpct}%"></div><span class="vflag" style="left:${vpct}%">🚩</span></div>
+      <div class="vlabel">${cap} of ${N} reforms unlocked</div>
+      <div class="terrgrid">${terr}</div>
+      ${cap>=N?`<div class="victory">🎉 You reformed the nation and mastered the unit — nice work, Trust Buster Vaughn!</div>`:''}
+    </div>
+    <a class="card" href="progressive-era-summary.pdf" target="_blank" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;border:2px solid var(--navy2);">
+      <div style="font-size:30px;flex-shrink:0">📖</div>
+      <div style="flex:1"><h3 style="margin:0;font-size:16px;color:var(--navy)">25-Page Study Guide (PDF)</h3>
+      <span style="font-size:12px;color:#718096">A readable, printable guide to every term on the review sheet. Opens in a new tab.</span></div>
+      <div style="color:#cbd5e0;font-size:22px">›</div>
+    </a>
+    <h3 class="secttitle">📚 Study by Part</h3>`;
+  DAYS.forEach(d=>{
+    const done=dayProgress(d), tot=d.topics.length, pct=Math.round(done/tot*100);
+    html+=`<div class="card daycard" onclick="day(${d.n})">
+        <div class="dnum">PART<br>${d.n}</div>
+        <div class="dbody">
+          <h3>${d.title}</h3>
+          <div class="dmeta">${tot} topics · ${QUESTIONS.filter(q=>q.day===d.n).length}-question practice test</div>
+          <div class="bar"><div style="width:${pct}%"></div></div>
+        </div>
+        <div class="chev">›</div>
+      </div>`;
+  });
+  html+=`<div class="card ultimate">
+      <h3>📝 Full Practice Test</h3>
+      <p style="margin:6px 0 0;font-size:14px">All ${QUESTIONS.length} questions from every part, shuffled — questions go <b>both ways</b> (name the term AND what it means). Take this when you've studied everything!</p>
+      <button class="btn gold block" onclick="startQuiz('ALL')">Start the Full Practice Test →</button>
+    </div>
+    <span class="resetlink" onclick="resetGame()">↺ Start over (reset progress)</span>`;
+  app.innerHTML=html; window.scrollTo(0,0);
+}
+
+function day(n){
+  renderStats();
+  const d=DAYS.find(x=>x.n===n);
+  let html=`<div class="card"><span class="tag">Part ${d.n}</span><h2 style="margin:4px 0 0;color:var(--navy)">${d.title}</h2></div>
+    <h3 class="secttitle">Topics — read &amp; check each one</h3>`;
+  d.topics.forEach((t,ti)=>{
+    const done=read[d.n+'_'+ti];
+    html+=`<div class="card topiccard" onclick="topic(${n},${ti})">
+        <div class="emoji">${t.emoji}</div>
+        <div class="t"><h3>${t.title}</h3><span>Tap to read &amp; check</span></div>
+        <div class="check ${done?'':'todo'}">${done?'✓':'○'}</div>
+      </div>`;
+  });
+  html+=`<button class="btn gold block" onclick="startQuiz(${n})">📝 Practice Test — Part ${n} (${QUESTIONS.filter(q=>q.day===n).length} questions)</button>
+    <button class="btn ghost block" onclick="home()">← All parts</button>`;
+  app.innerHTML=html; window.scrollTo(0,0);
+}
+
+function topic(n,ti){
+  const d=DAYS.find(x=>x.n===n), t=d.topics[ti];
+  let html=`<div class="card summary"><h2>${t.emoji} ${t.title}</h2>${t.summary}</div>
+    <p style="text-align:center;color:#718096;font-size:14px;margin:14px 0 0">Read it through — then test yourself on the next page. 👇</p>
+    <div class="navrow">
+      <button class="btn ghost" onclick="day(${n})">← Part ${n}</button>
+      <button class="btn gold" onclick="check(${n},${ti})">✋ Quick Check →</button>
+    </div>`;
+  app.innerHTML=html; window.scrollTo(0,0);
+  addGold(10,'read_'+n+'_'+ti,'Studied a topic!');
+  read[n+'_'+ti]=true; save();
+}
+
+function check(n,ti){
+  const d=DAYS.find(x=>x.n===n), t=d.topics[ti];
+  let html=`<div class="card summary"><span class="tag">Quick Check</span><h2 style="margin-top:4px">${t.emoji} ${t.title}</h2>
+      <p style="color:#718096;font-size:14px;margin:0">Type your answer from memory, then tap to check.</p></div>`;
+  t.flash.forEach((f,j)=>{
+    html+=`<div class="flash">
+        <div class="qlabel">Flash ${j+1}</div>
+        <div class="q">${f.q}</div>
+        <input class="flashin" type="text" placeholder="Type your answer…" autocomplete="off">
+        <button class="reveal" onclick="revealAns(this)">Show answer</button>
+        <div class="ans">✓ ${f.a}</div>
+      </div>`;
+  });
+  html+=`<div class="navrow"><button class="btn ghost" onclick="topic(${n},${ti})">← Re-read</button>`;
+  if(ti < d.topics.length-1) html+=`<button class="btn primary" onclick="topic(${n},${ti+1})">Next topic →</button>`;
+  else html+=`<button class="btn gold" onclick="day(${n})">Done with Part ${n} ✓</button>`;
+  html+=`</div>`;
+  app.innerHTML=html; window.scrollTo(0,0);
+}
+function revealAns(btn){ const c=btn.closest('.flash'); c.querySelector('.flashin').setAttribute('readonly',''); c.querySelector('.ans').classList.add('show'); btn.style.display='none'; }
+
+/* ---------- PRACTICE TEST ---------- */
+let qi=0, answers=[], QZ=[], quizMode='ALL';
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function buildQuiz(mode){
+  const pool = mode==='ALL' ? QUESTIONS.slice() : QUESTIONS.filter(q=>q.day===mode);
+  QZ = pool.map(item=>{
+    const opts=item.o.map((text,idx)=>({text,correct:idx===item.c}));
+    shuffle(opts);
+    return { id:item.id, q:item.q, o:opts.map(o=>o.text), c:opts.findIndex(o=>o.correct), e:item.e };
+  });
+  shuffle(QZ);
+}
+function startQuiz(mode){ quizMode=mode; qi=0; answers=[]; buildQuiz(mode); question(); }
+function quizTitle(){ return quizMode==='ALL' ? 'Full Practice Test' : 'Part '+quizMode+' Test'; }
+function question(){
+  const item=QZ[qi];
+  let html=`<div class="card">
+    <div class="qcount">${quizTitle()} · Question ${qi+1} of ${QZ.length}</div>
+    <div class="bar"><div style="width:${Math.round(qi/QZ.length*100)}%"></div></div>
+    <div class="qtext">${item.q}</div>`;
+  item.o.forEach((opt,k)=>{ html+=`<button class="opt" onclick="answer(${k})">${opt}</button>`; });
+  html+=`<div class="explain"></div>
+    <button class="btn primary block hidden" id="nextbtn" onclick="next()">${qi<QZ.length-1?'Next →':'See my score 🎉'}</button>
+    <button class="btn ghost block" style="margin-top:14px" onclick="${quizMode==='ALL'?'home()':'day('+quizMode+')'}">Quit test</button>
+  </div>`;
+  app.innerHTML=html; window.scrollTo(0,0);
+}
+function answer(k){
+  const item=QZ[qi];
+  if(answers[qi]!==undefined) return;
+  answers[qi]=k;
+  app.querySelectorAll('.opt').forEach((b,idx)=>{ b.classList.add('disabled'); b.onclick=null; if(idx===item.c) b.classList.add('correct'); if(idx===k&&k!==item.c) b.classList.add('wrong'); });
+  const ex=app.querySelector('.explain');
+  ex.innerHTML=(k===item.c?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+item.e;
+  ex.classList.add('show');
+  if(k===item.c) addGold(10,'q_'+item.id,'Correct!');
+  app.querySelector('#nextbtn').classList.remove('hidden');
+}
+function next(){ if(qi<QZ.length-1){ qi++; question(); } else results(); }
+function results(){
+  let score=0; answers.forEach((a,i)=>{ if(a===QZ[i].c) score++; });
+  if(quizMode==='ALL' && score===QZ.length) addGold(100,'perfect_all','PERFECT PRACTICE TEST!');
+  const pct=Math.round(score/QZ.length*100);
+  let msg,color;
+  if(pct>=90){msg="Outstanding — test-ready! 🏆";color="var(--green)";}
+  else if(pct>=75){msg="Great work — almost there! 💪";color="var(--green)";}
+  else if(pct>=60){msg="Good start — review the misses below. 📖";color="var(--gold)";}
+  else{msg="Keep studying — you've got this! 📚";color="var(--red)";}
+  let html=`<div class="card scorebox">
+      <div class="big" style="color:${color}">${score}/${QZ.length}</div>
+      <div class="msg">${msg}</div>
+      <button class="btn gold" onclick="startQuiz('${quizMode}')">↻ Retake</button>
+      <button class="btn ghost block" onclick="${quizMode==='ALL'?'home()':'day('+quizMode+')'}">${quizMode==='ALL'?'Back to home':'Back to Part '+quizMode}</button>
+    </div>
+    <div class="card review"><h4>Review your answers</h4>`;
+  QZ.forEach((item,i)=>{ const a=answers[i], ok=a===item.c;
+    html+=`<div class="ritem ${ok?'ok':'no'}"><span class="icon">${ok?'✅':'❌'}</span>${item.q}<br><b>Answer:</b> ${item.o[item.c]}${!ok?`<br><span style="color:var(--red)">You chose: ${item.o[a]}</span>`:''}<br><span style="color:#4a5568">${item.e}</span></div>`;
+  });
+  html+=`</div>`;
+  app.innerHTML=html; window.scrollTo(0,0);
+}
+
+home();
+</script>
+</body>
+</html>
